@@ -1,0 +1,665 @@
+<!DOCTYPE html>
+<html lang="bn">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Chada Tulun: Save Abbas</title>
+    <style>
+        body {
+            margin: 0;
+            overflow: hidden;
+            background-color: #2c3e50;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            touch-action: none;
+        }
+
+        #gameCanvas {
+            display: block;
+            margin: 0 auto;
+            background-color: #7f8c8d;
+        }
+
+        #ui-layer {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        /* Score & Mute Button Container */
+        .top-bar {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px 20px;
+            pointer-events: auto;
+            /* Enable clicks */
+        }
+
+        #score-display {
+            color: #f39c12;
+            font-size: 28px;
+            font-weight: bold;
+            text-shadow: 2px 2px 0 #000;
+            background: rgba(0, 0, 0, 0.6);
+            padding: 5px 15px;
+            border-radius: 20px;
+            border: 2px solid #fff;
+        }
+
+        #mute-btn {
+            background: rgba(0, 0, 0, 0.6);
+            border: 2px solid #fff;
+            color: white;
+            font-size: 24px;
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            pointer-events: auto;
+        }
+
+        /* Start Screen Styling */
+        #start-screen,
+        #game-over-screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.95);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            pointer-events: auto;
+            z-index: 100;
+            text-align: center;
+        }
+
+        h1 {
+            color: #f1c40f;
+            font-size: 40px;
+            margin-bottom: 5px;
+            text-transform: uppercase;
+            text-shadow: 3px 3px 0 #d35400;
+            padding: 0 20px;
+            animation: bounce 2s infinite;
+        }
+
+        /* Slogan Style */
+        .slogan {
+            color: #ffffff;
+            font-size: 28px;
+            font-weight: 900;
+            margin-bottom: 30px;
+            padding: 15px 25px;
+            background: linear-gradient(45deg, #27ae60, #2ecc71);
+            border-radius: 15px;
+            border: 4px solid #f1c40f;
+            box-shadow: 0 0 20px rgba(46, 204, 113, 0.6);
+            text-shadow: 2px 2px 4px #000;
+            animation: pulse-text 1.5s infinite alternate;
+            line-height: 1.4;
+        }
+
+        /* Updated Game Over Message Style */
+        #game-over-msg {
+            color: #f1c40f;
+            font-size: 24px;
+            font-weight: bold;
+            margin: 20px;
+            padding: 20px;
+            background: rgba(255, 255, 255, 0.1);
+            border: 3px solid #f39c12;
+            border-radius: 15px;
+            text-shadow: 2px 2px 4px #000;
+            line-height: 1.6;
+            box-shadow: 0 0 15px rgba(241, 196, 15, 0.4);
+            max-width: 90%;
+        }
+
+        p {
+            color: #ecf0f1;
+            font-size: 18px;
+            margin-bottom: 40px;
+            padding: 0 20px;
+            line-height: 1.6;
+        }
+
+        /* Big Buttons */
+        #start-btn,
+        #restart-btn {
+            padding: 20px 50px;
+            font-size: 30px;
+            border: none;
+            color: white;
+            font-weight: bold;
+            border-radius: 50px;
+            cursor: pointer;
+            margin: 20px;
+            display: block;
+            box-shadow: 0 10px 0 rgba(0, 0, 0, 0.3);
+            transition: all 0.1s;
+            background: linear-gradient(to bottom, #2ecc71, #27ae60);
+            border: 2px solid #2ecc71;
+            text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.5);
+        }
+
+        #start-btn:active,
+        #restart-btn:active {
+            transform: translateY(6px);
+            box-shadow: 0 4px 0 rgba(0, 0, 0, 0.3);
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        #controls-hint {
+            text-align: center;
+            color: rgba(255, 255, 255, 0.8);
+            margin-bottom: 20px;
+            font-size: 16px;
+            background: rgba(0, 0, 0, 0.5);
+            padding: 5px;
+        }
+
+        @keyframes bounce {
+
+            0%,
+            20%,
+            50%,
+            80%,
+            100% {
+                transform: translateY(0);
+            }
+
+            40% {
+                transform: translateY(-20px);
+            }
+
+            60% {
+                transform: translateY(-10px);
+            }
+        }
+
+        @keyframes pulse-text {
+            from {
+                transform: scale(1);
+                box-shadow: 0 0 10px #27ae60;
+            }
+
+            to {
+                transform: scale(1.05);
+                box-shadow: 0 0 25px #f1c40f;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <canvas id="gameCanvas"></canvas>
+
+    <div id="ui-layer">
+        <div class="top-bar">
+            <div id="score-display">চাঁদা: ০</div>
+            <div id="mute-btn">🔊</div>
+        </div>
+        <div id="controls-hint">সরতে বাম/ডান অ্যারো চাপুন বা স্ক্রিনে ট্যাপ করুন</div>
+    </div>
+
+    <!-- Start Screen -->
+    <div id="start-screen">
+        <h1> চাঁদা তুলুন ঢাকা-৮ এ ,<br> ফাঁকি দিন পাটোওয়ারীকে</h1><br>
+        <div class="slogan">ভোট দিন ধানের শীষে,<br>চাঁদা তুলুন মিলেমিশে</div>
+        <p>গাড়ির সামনে যান এবং চাঁদা তুলুন!<br>সাউন্ড অটোমেটিক চলবে।</p>
+
+        <button id="start-btn">▶ চাঁদা তোলা শুরু করুন</button>
+    </div>
+
+    <!-- Game Over Screen -->
+    <div id="game-over-screen" class="hidden">
+        <h1 style="color: #e74c3c;">ধরা খেয়েছেন!</h1>
+        <div id="game-over-msg"></div>
+        <button id="restart-btn">আবার চাঁদা তুলুন</button>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const scoreEl = document.getElementById('score-display');
+        const muteBtn = document.getElementById('mute-btn');
+
+        // --- Audio State ---
+        let isMuted = false;
+
+        muteBtn.addEventListener('click', () => {
+            isMuted = !isMuted;
+            muteBtn.innerText = isMuted ? "🔇" : "🔊";
+            if (isMuted) {
+                stopAudio();
+            } else {
+                if (gameActive) {
+                    startVoiceLoop();
+                    startBeat();
+                }
+            }
+        });
+
+        // --- Reliable Voice & Beat System ---
+        const synth = window.speechSynthesis;
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        let beatInterval;
+        let voiceTimer;
+
+        // 1. Phonetic Voice Loop
+        function startVoiceLoop() {
+            if (isMuted) return;
+            synth.cancel();
+            clearTimeout(voiceTimer);
+
+            const text = "Dhor! Chanda-baaz... Dhor!";
+
+            function speak() {
+                if (!gameActive || isMuted) return;
+
+                const utterance = new SpeechSynthesisUtterance(text);
+                utterance.rate = 1.1;
+                utterance.pitch = 1.0;
+                utterance.volume = 1.0;
+
+                if (synth.paused) synth.resume();
+
+                synth.speak(utterance);
+                voiceTimer = setTimeout(speak, 2200);
+            }
+
+            speak();
+        }
+
+        // 2. Background Beat
+        function startBeat() {
+            if (isMuted) return;
+            let beatCount = 0;
+            clearInterval(beatInterval);
+
+            beatInterval = setInterval(() => {
+                if (!gameActive || isMuted) return;
+
+                if (beatCount % 4 === 0) {
+                    playTone(120, 'square', 0.15); // Kick
+                } else if (beatCount % 4 === 2) {
+                    playTone(200, 'triangle', 0.05); // Snare
+                }
+                beatCount++;
+            }, 275);
+        }
+
+        function playTone(freq, type, vol) {
+            if (isMuted) return;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+            osc.frequency.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.15);
+
+            gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.15);
+
+            osc.start();
+            osc.stop(audioCtx.currentTime + 0.15);
+        }
+
+        function stopAudio() {
+            clearTimeout(voiceTimer);
+            clearInterval(beatInterval);
+            synth.cancel();
+        }
+
+        // --- Coin Sound ---
+        function playCoinSound() {
+            if (isMuted) return;
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(1200, audioCtx.currentTime);
+            osc.frequency.exponentialRampToValueAtTime(1800, audioCtx.currentTime + 0.1);
+            gain.gain.setValueAtTime(0.1, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.1);
+            osc.start();
+            osc.stop(audioCtx.currentTime + 0.1);
+        }
+
+        function playGameOverSound() {
+            if (isMuted) return;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(150, audioCtx.currentTime);
+            osc.frequency.linearRampToValueAtTime(50, audioCtx.currentTime + 1.0);
+            gain.gain.setValueAtTime(0.3, audioCtx.currentTime);
+            gain.gain.linearRampToValueAtTime(0.01, audioCtx.currentTime + 1.0);
+            osc.start();
+            osc.stop(audioCtx.currentTime + 1.0);
+        }
+
+        // --- Game Logic ---
+        let gameActive = false;
+        let score = 0;
+        let speed = 3;
+        let animationId;
+        let frameCount = 0;
+
+        // Assets
+        const playerSprite = "🏃";
+        const policeSprite = "🕴️";
+        const trainSprite = "🚋";
+        const barrierSprite = "🚧";
+        const vehicles = [
+            { type: 'রিকশা', sprite: '🛺', val: 20 },
+            { type: 'মাইক্রো', sprite: '🚐', val: 50 },
+            { type: 'ট্রাক', sprite: '🚚', val: 100 },
+            { type: 'বাস', sprite: '🚌', val: 200 }
+        ];
+
+        // Area Names
+        const areaNames = ['মতিঝিল', 'শাহবাগ', 'রমনা', 'পল্টন', 'শাহজাহানপুর'];
+
+        let laneWidth;
+        const totalLanes = 3;
+        const player = { lane: 1, y: 0, targetX: 0, x: 0 };
+        const patwary = { lane: 1, y: 0, x: 0, targetX: 0 };
+        let obstacles = [];
+        let chadaItems = [];
+        let floatingTexts = [];
+        let locationSigns = [];
+
+        function resize() {
+            canvas.width = window.innerWidth > 600 ? 600 : window.innerWidth;
+            canvas.height = window.innerHeight;
+            laneWidth = canvas.width / totalLanes;
+            player.y = canvas.height - 150;
+            player.x = getLaneCenter(player.lane);
+            player.targetX = player.x;
+            patwary.y = canvas.height - 80;
+            patwary.x = getLaneCenter(patwary.lane);
+            patwary.targetX = patwary.x;
+        }
+        window.addEventListener('resize', resize);
+        resize();
+
+        function getLaneCenter(laneIndex) {
+            return (laneIndex * laneWidth) + (laneWidth / 2);
+        }
+
+        function handleMove(dir) {
+            if (!gameActive) return;
+            if (!isMuted && audioCtx.state === 'suspended') audioCtx.resume();
+
+            const newLane = player.lane + dir;
+            if (newLane >= 0 && newLane < totalLanes) {
+                player.lane = newLane;
+            }
+        }
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowLeft') handleMove(-1);
+            if (e.key === 'ArrowRight') handleMove(1);
+        });
+
+        canvas.addEventListener('touchstart', (e) => {
+            if (e.target.tagName === 'BUTTON') return;
+            if (e.target.closest('.top-bar')) return;
+
+            const touchX = e.touches[0].clientX;
+            const half = window.innerWidth / 2;
+            if (touchX < half) handleMove(-1); else handleMove(1);
+        });
+
+        canvas.addEventListener('mousedown', (e) => {
+            if (e.target.tagName === 'BUTTON') return;
+            if (e.target.closest('.top-bar')) return;
+
+            const rect = canvas.getBoundingClientRect();
+            const clickX = e.clientX - rect.left;
+            const half = canvas.width / 2;
+            if (clickX < half) handleMove(-1); else handleMove(1);
+        });
+
+        function startGame() {
+            if (!isMuted && audioCtx.state === 'suspended') audioCtx.resume();
+
+            document.getElementById('start-screen').classList.add('hidden');
+            document.getElementById('game-over-screen').classList.add('hidden');
+
+            gameActive = true;
+            score = 0;
+            speed = 3;
+            frameCount = 0;
+
+            obstacles = [];
+            chadaItems = [];
+            floatingTexts = [];
+            locationSigns = [];
+
+            player.lane = 1;
+            player.x = getLaneCenter(1);
+            patwary.lane = 1;
+            patwary.x = getLaneCenter(1);
+
+            document.getElementById('score-display').innerText = "চাঁদা: ০";
+
+            stopAudio();
+            if (!isMuted) {
+                startVoiceLoop();
+                startBeat();
+            }
+
+            loop();
+        }
+
+        function spawnItems() {
+            const lane = Math.floor(Math.random() * totalLanes);
+
+            // INCREASED CAR SPAWN RATE
+            if (Math.random() > 0.65) {
+                const type = Math.random() > 0.6 ? 'train' : 'barrier';
+                obstacles.push({ lane: lane, x: getLaneCenter(lane), y: -150, type: type });
+            } else {
+                const conflict = obstacles.some(obs => obs.lane === lane && obs.y < 100);
+                if (!conflict) {
+                    const r = Math.random();
+                    let vIndex = 0;
+                    if (r > 0.9) vIndex = 3;
+                    else if (r > 0.7) vIndex = 2;
+                    else if (r > 0.4) vIndex = 1;
+                    const v = vehicles[vIndex];
+                    chadaItems.push({ lane: lane, x: getLaneCenter(lane), y: -150, sprite: v.sprite, val: v.val, name: v.type });
+                }
+            }
+        }
+
+        function spawnLocationSign() {
+            const name = areaNames[Math.floor(Math.random() * areaNames.length)];
+            locationSigns.push({
+                text: name,
+                y: -150,
+                opacity: 0.8
+            });
+        }
+
+        function createFloatingText(x, y, text) {
+            floatingTexts.push({ x: x, y: y, text: text, life: 120, opacity: 1.0 });
+        }
+
+        function update() {
+            frameCount++;
+            if (speed < 9) speed += 0.001;
+
+            player.targetX = getLaneCenter(player.lane);
+            player.x += (player.targetX - player.x) * 0.15;
+
+            patwary.targetX = player.x;
+            patwary.x += (patwary.targetX - patwary.x) * 0.08;
+            patwary.lane = player.lane;
+
+            if (frameCount % Math.floor(600 / speed) === 0) spawnItems();
+            if (frameCount % 300 === 0) spawnLocationSign();
+
+            for (let i = floatingTexts.length - 1; i >= 0; i--) {
+                let ft = floatingTexts[i];
+                ft.y -= 1; ft.life--; ft.opacity = ft.life / 30;
+                if (ft.opacity > 1) ft.opacity = 1;
+                if (ft.life <= 0) floatingTexts.splice(i, 1);
+            }
+
+            for (let i = locationSigns.length - 1; i >= 0; i--) {
+                let sign = locationSigns[i];
+                sign.y += speed;
+                if (sign.y > canvas.height) locationSigns.splice(i, 1);
+            }
+
+            for (let i = obstacles.length - 1; i >= 0; i--) {
+                let obs = obstacles[i];
+                obs.y += speed;
+                const obsBottom = obs.y + (obs.type === 'train' ? 90 : 30);
+                const obsTop = obs.y;
+                if (player.lane === obs.lane && obsBottom > player.y + 10 && obsTop < player.y + 30) {
+                    gameOver();
+                }
+                if (obs.y > canvas.height) obstacles.splice(i, 1);
+            }
+
+            for (let i = chadaItems.length - 1; i >= 0; i--) {
+                let item = chadaItems[i];
+                item.y += speed;
+                if (player.lane === item.lane && item.y + 30 > player.y && item.y < player.y + 40) {
+                    score += item.val;
+                    playCoinSound();
+                    createFloatingText(item.x, item.y, `${item.name} +${item.val}`);
+                    document.getElementById('score-display').innerText = "চাঁদা: " + score;
+                    chadaItems.splice(i, 1);
+                    continue;
+                }
+                if (item.y > canvas.height) chadaItems.splice(i, 1);
+            }
+        }
+
+        function draw() {
+            ctx.fillStyle = "#7f8c8d"; ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.lineWidth = 4; ctx.strokeStyle = "#2c3e50";
+            for (let i = 0; i < totalLanes; i++) {
+                const centerX = getLaneCenter(i);
+                ctx.beginPath(); ctx.moveTo(centerX - 30, 0); ctx.lineTo(centerX - 30, canvas.height); ctx.stroke();
+                ctx.beginPath(); ctx.moveTo(centerX + 30, 0); ctx.lineTo(centerX + 30, canvas.height); ctx.stroke();
+            }
+            ctx.lineWidth = 8; ctx.strokeStyle = "#5d4037";
+            const sleeperSpacing = 60;
+            const offset = (frameCount * speed) % sleeperSpacing;
+            for (let y = -50; y < canvas.height; y += sleeperSpacing) {
+                const drawY = y + offset;
+                for (let i = 0; i < totalLanes; i++) {
+                    const cx = getLaneCenter(i);
+                    ctx.beginPath(); ctx.moveTo(cx - 40, drawY); ctx.lineTo(cx + 40, drawY); ctx.stroke();
+                }
+            }
+
+            // Draw Location Signs (Vertical Signboards)
+            locationSigns.forEach(sign => {
+                ctx.globalAlpha = 0.9;
+                function drawVerticalSign(x, side) {
+                    ctx.fillStyle = "#555"; ctx.fillRect(x - 5, sign.y, 10, 150);
+                    ctx.fillStyle = "#27ae60"; ctx.strokeStyle = "#ecf0f1"; ctx.lineWidth = 2;
+                    ctx.fillRect(x - 20, sign.y + 10, 40, 130); ctx.strokeRect(x - 20, sign.y + 10, 40, 130);
+                    ctx.save(); ctx.translate(x, sign.y + 75); ctx.rotate(Math.PI / 2);
+                    ctx.fillStyle = "#fff"; ctx.font = "bold 18px Arial"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+                    ctx.fillText(sign.text, 0, 0); ctx.restore();
+                }
+                drawVerticalSign(30, 'left'); drawVerticalSign(canvas.width - 30, 'right');
+                ctx.globalAlpha = 1.0;
+            });
+
+            ctx.textAlign = "center"; ctx.textBaseline = "middle";
+
+            obstacles.forEach(obs => {
+                ctx.font = obs.type === 'train' ? "70px Arial" : "50px Arial";
+                ctx.fillText(obs.type === 'train' ? trainSprite : barrierSprite, obs.x, obs.y + (obs.type === 'train' ? 40 : 20));
+            });
+
+            // Draw Chada Vehicles (Standard Orientation)
+            chadaItems.forEach(item => {
+                ctx.font = "50px Arial";
+                ctx.fillText(item.sprite, item.x, item.y + 20);
+
+                // Draw price tag
+                ctx.fillStyle = "#f1c40f";
+                ctx.font = "bold 14px Arial";
+                ctx.fillText(item.val, item.x, item.y - 15);
+            });
+
+            floatingTexts.forEach(ft => {
+                ctx.globalAlpha = ft.opacity; ctx.fillStyle = "#f1c40f"; ctx.font = "bold 24px Arial";
+                ctx.shadowColor = "black"; ctx.shadowBlur = 4; ctx.fillText(ft.text, ft.x, ft.y);
+                ctx.shadowBlur = 0; ctx.globalAlpha = 1.0;
+            });
+            ctx.font = "50px Arial"; ctx.fillText(playerSprite, player.x, player.y + 20);
+            ctx.font = "55px Arial";
+            const wobble = Math.sin(frameCount * 0.1) * 5;
+            ctx.fillText(policeSprite, patwary.x + wobble, patwary.y + 20);
+            if (frameCount % 300 === 0) {
+                ctx.fillStyle = "white"; ctx.font = "14px Arial"; ctx.fillText("টাকা দে!", patwary.x + 50, patwary.y - 10);
+            }
+        }
+
+        function loop() {
+            if (!gameActive) return;
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            update();
+            draw();
+            animationId = requestAnimationFrame(loop);
+        }
+
+        function gameOver() {
+            gameActive = false;
+            stopAudio();
+            playGameOverSound();
+            cancelAnimationFrame(animationId);
+
+            // New Calculation Logic
+            const leaderCut = Math.floor(score * 0.10);
+            const remainingAfterLeader = score - leaderCut;
+            const abbasCut = Math.floor(remainingAfterLeader * 0.50);
+            const finalAmount = remainingAfterLeader - abbasCut;
+
+            document.getElementById('game-over-msg').innerHTML =
+                `আপনি চাঁদা তুলেছেন ${score} টাকা<br>
+                 দেশনেতার ১০% বাদ দিয়ে রইলো ${remainingAfterLeader} টাকা<br>
+                 আব্বাসের ৫০% দিয়ে আপনার রইলো ${finalAmount} টাকা`;
+
+            document.getElementById('game-over-screen').classList.remove('hidden');
+        }
+
+        document.getElementById('start-btn').addEventListener('click', startGame);
+        document.getElementById('restart-btn').addEventListener('click', startGame);
+    </script>
+</body>
+
+</html>
